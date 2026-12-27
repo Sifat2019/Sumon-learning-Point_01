@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>রেজাউল'স লার্নিং পয়েন্ট — স্মার্ট কোচিং ম্যানেজমেন্ট</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bd-green: #006a4e;
+      --bd-green-dark: #004d38;
+      --bd-green-light: #008a65;
+      --bd-green-soft: #e6f3ee;
+      --bd-red: #f42a41;
+      --bd-red-dark: #c9182c;
+      --bd-red-soft: #ffe6ea;
+      --bg: #eef6f3;
+      --surface: #ffffff;
+      --text: #0f241d;
+      --muted: #527065;
+      --border: #c9e0d6;
+      --radius: 20px;
+      --shadow: 0 10px 26px rgba(0, 106, 78, 0.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Hind Siliguri", "Noto Sans Bengali", Arial, sans-serif;
+      background:
+        radial-gradient(circle at top right, rgba(0, 106, 78, 0.16), transparent 38%),
+        radial-gradient(circle at bottom left, rgba(244, 42, 65, 0.11), transparent 36%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      padding-bottom: 92px;
+    }
+
+    /* Glassmorphism Bangla PIN Lock Screen */
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background:
+        radial-gradient(circle at 80% 15%, rgba(244, 42, 65, 0.38), transparent 36%),
+        radial-gradient(circle at 20% 20%, #008a65 0%, #006a4e 48%, #003526 100%);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .lock-screen.unlocked { display: none; }
+
+    .lock-glass-card {
+      width: 100%;
+      max-width: 360px;
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 32px;
+      padding: 32px 24px 28px;
+      text-align: center;
+      color: #ffffff;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.38);
+    }
+
+    .lock-emblem {
+      width: 80px;
+      height: 80px;
+      border-radius: 24px;
+      background: #ffffff;
+      margin: 0 auto 14px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+    }
+
+    .flag-icon {
+      width: 50px;
+      height: 31px;
+      background: var(--bd-green);
+      border-radius: 6px;
+      position: relative;
+      display: inline-block;
+    }
+    .flag-icon::after {
+      content: "";
+      width: 17px;
+      height: 17px;
+      background: var(--bd-red);
+      border-radius: 50%;
+      position: absolute;
+      top: 50%;
+      left: 44%;
+      transform: translate(-50%, -50%);
+    }
+
+    .lock-glass-card h2 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+    .lock-glass-card p { font-size: 13.5px; color: rgba(255, 255, 255, 0.88); margin-bottom: 20px; }
+
+    .pin-dots { display: flex; justify-content: center; gap: 14px; margin-bottom: 26px; }
+    .pin-dot {
+      width: 16px; height: 16px; border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.88);
+      background: transparent; transition: all 0.16s ease;
+    }
+    .pin-dot.filled { background: #ffffff; transform: scale(1.15); }
+    .pin-dots.error .pin-dot { border-color: var(--bd-red); background: var(--bd-red); }
+    .pin-dots.shake { animation: pinShake 0.35s ease; }
+    @keyframes pinShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    .pin-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .pin-key {
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.15);
+      color: #ffffff; font-family: inherit; font-size: 24px; font-weight: 700;
+      height: 60px; border-radius: 18px; cursor: pointer;
+      display: grid; place-items: center; user-select: none;
+    }
+    .pin-key:active { background: rgba(255, 255, 255, 0.34); transform: scale(0.95); }
+    .pin-key.key-action { font-size: 16px; font-weight: 600; }
+    .lock-error-msg { min-height: 20px; margin-top: 12px; font-size: 13px; font-weight: 600; color: #ffccd2; }
+
+    /* Topbar */
+    .topbar {
+      background: linear-gradient(90deg, var(--bd-green-dark) 0%, var(--bd-green) 78%, var(--bd-red-dark) 100%);
+      color: #ffffff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 4px 16px rgba(0, 77, 56, 0.22);
+    }
+    .brand-row { display: flex; align-items: center; gap: 10px; }
+    .top-home-btn {
+      width: 40px; height: 40px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff; display: grid; place-items: center; cursor: pointer;
+    }
+    .top-home-btn:active { transform: scale(0.94); }
+    .page-title { font-size: 17px; font-weight: 700; color: #ffffff; }
+    .top-lock-btn {
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      background: var(--bd-red);
+      color: #ffffff; padding: 7px 12px; border-radius: 10px;
+      font-family: inherit; font-size: 13px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+    }
+
+    .content { padding: 16px; max-width: 1080px; width: 100%; margin: 0 auto; }
+
+    .section { display: none; animation: fadeSlide 0.2s ease; }
+    .section.active { display: block; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Big Back to Home Button with Home Icon */
+    .back-home-btn {
+      width: 100%;
+      border: none;
+      background: linear-gradient(90deg, var(--bd-green) 0%, var(--bd-green-light) 70%, var(--bd-red) 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 13px 16px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      cursor: pointer;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 20px rgba(0, 106, 78, 0.22);
+    }
+    .back-home-btn:active { transform: scale(0.98); }
+
+    /* Hero Banner */
+    .hero-banner {
+      background: linear-gradient(125deg, #004230 0%, #006a4e 62%, #008562 100%);
+      color: #ffffff;
+      border-radius: 26px;
+      padding: 22px 20px;
+      box-shadow: 0 14px 32px rgba(0, 106, 78, 0.26);
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-banner::before {
+      content: ""; position: absolute; width: 165px; height: 165px;
+      border-radius: 50%; background: var(--bd-red); right: -45px; top: -45px; opacity: 0.92;
+    }
+    .hero-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255, 255, 255, 0.2); padding: 4px 12px;
+      border-radius: 999px; font-size: 12px; font-weight: 600; margin-bottom: 8px; position: relative; z-index: 2;
+    }
+    .hero-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; position: relative; z-index: 2; }
+    .hero-sub { font-size: 13.5px; color: #e2f5ee; margin-bottom: 14px; position: relative; z-index: 2; }
+
+    .quick-roll-row { display: flex; gap: 8px; position: relative; z-index: 2; }
+    .quick-roll-row input {
+      flex: 1; border: none; border-radius: 12px; padding: 11px 14px;
+      font-weight: 700; background: #ffffff; color: var(--text);
+    }
+
+    /* Reorder Toolbar */
+    .reorder-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px; flex-wrap: wrap;
+      background: #ffffff; border: 1.5px dashed var(--bd-green);
+      border-radius: 14px; padding: 10px 14px;
+    }
+    .reorder-bar span { font-size: 13px; font-weight: 600; color: var(--bd-green-dark); }
+
+    /* Home Grid — Alternating Red & Green Buttons */
+    .home-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    @media (min-width: 720px) { .home-grid { grid-template-columns: repeat(3, 1fr); gap: 14px; } }
+
+    .home-card-wrap { position: relative; }
+
+    .home-card-btn {
+      width: 100%; height: 100%;
+      border: 2px solid transparent;
+      border-radius: 22px;
+      padding: 16px 14px;
+      text-align: left;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      color: #ffffff;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.12);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .home-card-btn:active { transform: scale(0.97); }
+    .home-card-btn.theme-green {
+      background: linear-gradient(135deg, #006a4e 0%, #008f68 100%);
+      border-bottom: 4px solid var(--bd-red);
+    }
+    .home-card-btn.theme-red {
+      background: linear-gradient(135deg, #d91c32 0%, #f42a41 100%);
+      border-bottom: 4px solid var(--bd-green-dark);
+    }
+
+    .card-ico-box {
+      width: 46px; height: 46px; border-radius: 14px;
+      background: rgba(255, 255, 255, 0.22);
+      display: grid; place-items: center; color: #ffffff;
+    }
+    .home-card-title { font-size: 15.5px; font-weight: 700; color: #ffffff; }
+    .home-card-sub { font-size: 12px; color: rgba(255, 255, 255, 0.9); line-height: 1.35; }
+
+    /* Move Controls (Shown in Reorder Mode) */
+    .move-controls {
+      display: none;
+      position: absolute;
+      top: 8px; right: 8px;
+      gap: 6px; z-index: 5;
+    }
+    .reorder-active .move-controls { display: flex; }
+    .move-btn {
+      width: 32px; height: 32px; border-radius: 10px;
+      border: 1.5px solid #ffffff;
+      background: rgba(0, 0, 0, 0.55);
+      color: #ffffff; font-size: 16px; font-weight: 700;
+      cursor: pointer; display: grid; place-items: center;
+    }
+    .move-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .reorder-active .home-card-btn { border: 2px dashed #ffffff; }
+
+    /* Inner Page Cards (Bangladesh Flag Theme) */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--bd-green);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .card.card-red-accent { border-top-color: var(--bd-red); }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 14px; flex-wrap: wrap;
+      border-bottom: 1.5px solid var(--bd-green-soft); padding-bottom: 10px;
+    }
+    .card-title { font-size: 16.5px; font-weight: 700; color: var(--bd-green-dark); display: flex; align-items: center; gap: 8px; }
+    .card-red-accent .card-title { color: var(--bd-red-dark); }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    label { font-size: 13px; font-weight: 600; color: var(--bd-green-dark); }
+
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1.5px solid #c2d8ce;
+      border-radius: 12px; font-size: 14px; font-family: inherit; background: #ffffff; color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--bd-green); box-shadow: 0 0 0 3px rgba(0, 106, 78, 0.14);
+    }
+
+    /* Buttons */
+    .btn {
+      border: 1px solid transparent; border-radius: 12px; padding: 10px 14px;
+      font-size: 13.5px; font-weight: 700; font-family: inherit; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--bd-green); color: #ffffff; }
+    .btn-red { background: var(--bd-red); color: #ffffff; }
+    .btn-danger { background: var(--bd-red-soft); color: var(--bd-red-dark); border-color: #ffc2ca; }
+    .btn-outline { background: #ffffff; color: var(--bd-green-dark); border-color: var(--bd-green); }
+    .btn-sm { padding: 7px 11px; font-size: 12.5px; border-radius: 10px; }
+
+    /* Day Filter Tabs */
+    .day-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+    .day-tab {
+      border: 1.5px solid var(--bd-green); background: var(--bd-green-soft); color: var(--bd-green-dark);
+      padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; white-space: nowrap;
+    }
+    .day-tab.active { background: var(--bd-red); color: #ffffff; border-color: var(--bd-red); }
+
+    /* Tables */
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: var(--bd-green); color: #ffffff; font-weight: 700; }
+
+    .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .badge-green { background: var(--bd-green-soft); color: var(--bd-green-dark); }
+    .badge-red { background: var(--bd-red-soft); color: var(--bd-red-dark); }
+    .badge-warn { background: #fef3c7; color: #b45309; }
+
+    /* KPI Grid */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi-box { border-radius: 16px; padding: 14px 16px; color: #ffffff; }
+    .kpi-box.green { background: linear-gradient(135deg, #006a4e, #009970); }
+    .kpi-box.red { background: linear-gradient(135deg, #f42a41, #c81e32); }
+    .kpi-val { font-size: 21px; font-weight: 700; }
+
+    /* Fixed Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+      background: #ffffff; border-top: 3px solid var(--bd-green);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px 10px; box-shadow: 0 -6px 20px rgba(0, 106, 78, 0.12);
+    }
+    .bnav-btn {
+      border: none; background: transparent; color: var(--muted);
+      font-family: inherit; font-size: 11.5px; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 6px 2px; cursor: pointer; border-radius: 12px;
+    }
+    .bnav-btn.active { color: #ffffff; background: var(--bd-green); font-weight: 700; }
+    .bnav-btn.active svg { stroke: #ffffff; }
+
+    .toast {
+      position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(10px);
+      background: var(--bd-green-dark); color: #ffffff; padding: 10px 18px;
+      border-radius: 12px; font-size: 13.5px; border-left: 4px solid var(--bd-red);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25); z-index: 400;
+      opacity: 0; pointer-events: none; transition: all 0.2s ease; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media print {
+      .topbar, .bottom-nav, .back-home-btn, .lock-screen, .toast, .reorder-bar { display: none !important; }
+      body { background: #fff; padding-bottom: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Bangla PIN Pad Lock Screen -->
+  <div class="lock-screen" id="lockScreen">
+    <div class="lock-glass-card">
+      <div class="lock-emblem"><span class="flag-icon" aria-label="বাংলাদেশের পতাকা"></span></div>
+      <h2>রেজাউল'স লার্নিং পয়েন্ট</h2>
+      <p>পিন দিন (ডিফল্ট: ১২৩৪)</p>
+      <div class="pin-dots" id="pinDots">
+        <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+      </div>
+      <div class="pin-keypad" id="pinKeypad">
+        <button type="button" class="pin-key" data-digit="1">১</button>
+        <button type="button" class="pin-key" data-digit="2">২</button>
+        <button type="button" class="pin-key" data-digit="3">৩</button>
+        <button type="button" class="pin-key" data-digit="4">৪</button>
+        <button type="button" class="pin-key" data-digit="5">৫</button>
+        <button type="button" class="pin-key" data-digit="6">৬</button>
+        <button type="button" class="pin-key" data-digit="7">৭</button>
+        <button type="button" class="pin-key" data-digit="8">৮</button>
+        <button type="button" class="pin-key" data-digit="9">৯</button>
+        <button type="button" class="pin-key key-action" data-action="clear">মুছুন</button>
+        <button type="button" class="pin-key" data-digit="0">০</button>
+        <button type="button" class="pin-key key-action" data-action="back" aria-label="Backspace">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
+        </button>
+      </div>
+      <div class="lock-error-msg" id="lockErrorMsg"></div>
+    </div>
+  </div>
+
+  <!-- Topbar with Home Icon -->
+  <header class="topbar">
+    <div class="brand-row">
+      <button type="button" class="top-home-btn" data-goto="dashboard" title="হোম পেজ">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </button>
+      <div class="page-title" id="pageTitle">রেজাউল'স লার্নিং পয়েন্ট</div>
+    </div>
+    <button type="button" class="top-lock-btn" id="lockNowBtn">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      লক
+    </button>
+  </header>
+
+  <main class="content">
+    <!-- 1. HOME PAGE -->
+    <section class="section active" id="sec-dashboard">
+      <div class="hero-banner">
+        <div class="hero-pill">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          স্মার্ট কোচিং ম্যানেজমেন্ট • অফলাইন
+        </div>
+        <div class="hero-title">রেজাউল'স লার্নিং পয়েন্ট</div>
+        <div class="hero-sub" id="homeSummarySub">রোল প্রোফাইল, হাজিরা, বেতন ও ৭ দিনের ক্লাস রুটিন</div>
+        <form class="quick-roll-row" id="homeRollJumpForm">
+          <input type="text" id="homeRollJumpInput" placeholder="রোল নং লিখুন (যেমন: 101)" required />
+          <button type="submit" class="btn btn-red btn-sm">প্রোফাইল</button>
+        </form>
+      </div>
+
+      <!-- Custom Button Reorder Toolbar -->
+      <div class="reorder-bar">
+        <span id="reorderStatusText">বাটনগুলো নিজের মতো আগে-পরে সাজাতে পারেন</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-outline btn-sm" id="toggleReorderBtn">বাটন সাজান (←/→)</button>
+          <button type="button" class="btn btn-danger btn-sm" id="resetOrderBtn" style="display:none;">রিসেট</button>
+        </div>
+      </div>
+
+      <div class="home-grid" id="homeGrid"></div>
+    </section>
+
+    <!-- 2. 7-DAY CLASS ROUTINE -->
+    <section class="section" id="sec-routine">
+      <button type="button" class="back-home-btn" data-goto="dashboard">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        ← হোমে ফিরুন
+      </button>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">নতুন ক্লাস রুটিন যুক্ত করুন (৭ দিন)</h2></div>
+        <form id="routineForm">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="rtDay">বার নির্বাচন করুন *</label>
+              <select id="rtDay" required>
+                <option value="শনিবার">শনিবার</option><option value="রবিবার">রবিবার</option><option value="সোমবার">সোমবার</option>
+                <option value="মঙ্গলবার">মঙ্গলবার</option><option value="বুধবার">বুধবার</option><option value="বৃহস্পতিবার">বৃহস্পতিবার</option><option value="শুক্রবার">শুক্রবার</option>
+              </select>
+            </div>
+            <div class="form-group"><label for="rtBatch">ব্যাচ *</label><select id="rtBatch" required></select></div>
+            <div class="form-group"><label for="rtTime">সময় *</label><input type="text" id="rtTime" required placeholder="সকাল ৮:০০ - ৯:৩০" /></div>
+            <div class="form-group"><label for="rtSubject">বিষয় *</label><input type="text" id="rtSubject" required placeholder="গণিত / ইংরেজি" /></div>
+          </div>
+          <div style="margin-top:14px;"><button type="submit" class="btn btn-primary">রুটিন সেভ করুন</button></div>
+        </form>
+      </div>
+      <div class="card card-red-accent">
+        <div class="card-header">
+          <h2 class="card-title">সাপ্তাহিক ক্লাস রুটিন</h2>
+          <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">প্রিন্ট</button>
+        </div>
+        <div class="day-tabs" id="routineDayTabs"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>বার</th><th>সময়</th><th>ব্যাচ</th><th>বিষয়</th><th>মুছুন</th></tr></thead>
+            <tbody id="routineTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. STUDENTS -->
+    <section class="section" id="sec-students">
+      <button type="button" class="back-home-btn" data-goto="dashboard">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        ← হোমে ফিরুন
+      </button>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">নতুন শিক্ষার্থী ভর্তি</h2></div>
+        <form id="studentForm">
+          <div class="form-grid">
+            <div class="form-group"><label>ব্যাচ *</label><select id="stBatch" required></select></div>
+            <div class="form-group"><label>রোল নং *</label><input type="text" id="stRoll" required placeholder="101" /></div>
+            <div class="form-group"><label>শিক্ষার্থীর নাম *</label><input type="text" id="stName" required placeholder="পূর্ণ নাম" /></div>
+            <div class="form-group"><label>শ্রেণি *</label><input type="text" id="stClass" required value="১০ম শ্রেণি" /></div>
+            <div class="form-group"><label>অভিভাবকের মোবাইল *</label><input type="text" id="stPhone" required placeholder="01XXXXXXXXX" /></div>
+            <div class="form-group"><label>মাসিক ফি (৳) *</label><input type="number" id="stFee" required placeholder="600" /></div>
+          </div>
+          <div style="margin-top:14px;"><button type="submit" class="btn btn-primary">শিক্ষার্থী সেভ করুন</button></div>
+        </form>
+      </div>
+      <div class="card card-red-accent">
+        <div class="card-header">
+          <h2 class="card-title">শিক্ষার্থী তালিকা</h2>
+          <input type="text" id="searchStudent" placeholder="নাম বা রোল খুঁজুন..." style="max-width:220px;" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>রোল</th><th>নাম</th><th>ব্যাচ</th><th>মোবাইল</th><th>ফি</th><th>অ্যাকশন</th></tr></thead>
+            <tbody id="studentsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. BATCHES -->
+    <section class="section" id="sec-batches">
+      <button type="button" class="back-home-btn" data-goto="dashboard">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        ← হোমে ফিরুন
+      </button>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">নতুন ব্যাচ যুক্ত করুন</h2></div>
+        <form id="batchForm" class="form-grid">
+          <div class="form-group"><label>ব্যাচের নাম *</label><input type="text" id="batchNameInput" required placeholder="যেমন: যমুনা" /></div>
+          <div class="form-group"><label>ক্লাসের সময় *</label><input type="text" id="batchTimeInput" required placeholder="সকাল ৮:০০ - ৯:৩০" /></div>
+          <div class="form-group" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">ব্যাচ যুক্ত করুন</button></div>
+        </form>
+      </div>
+      <div class="card card-red-accent">
+        <div class="card-header"><h2 class="card-title">ব্যাচ তালিকা</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>নং</th><th>ব্যাচ</th><th>সময়</th><th>শিক্ষার্থী</th><th>মুছুন</th></tr></thead>
+            <tbody id="batchesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. ATTENDANCE -->
+    <section class="section" id="sec-attendance">
+      <button type="button" class="back-home-btn" data-goto="dashboard">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        ← হোমে ফিরুন
+      </button>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">দৈনিক হাজিরা</h2></div>
+        <div class="form-grid">
+          <div class="form-group"><label>তারিখ</label><input type="date" id="attDate" /></div>
+          <div class="form-group"><label>ব্যাচ</label><select id="attBatch"></select></div>
+          <div class="form-group" style="justify-content:flex-end; flex-direction:row; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-red btn-sm" id="markHolidayBtn">ছুটি দিন</button>
+            <button type="button" class="btn btn-primary btn-sm" id="saveAttendanceBtn">হাজিরা সেভ</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="margin-top:14px;">
+          <table>
+            <thead><tr><th>রোল</th><th>নাম</th><th>অবস্থা</th><th>SMS</th></tr></thead>
+            <tbody id="attendanceTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. FEES -->
+    <section class="section" id="sec-fees">
+      <button type="button" class="back-home-btn" data-goto="dashboard">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        ← হোমে ফিরুন
+      </button>
+      <div class="kpi-grid">
+        <div class="kpi-box green"><div>মোট আদায়</div><div class="kpi-val" id="kpiTotalPaid">৳০</div></div>
+        <div class="kpi-box red"><div>মোট শিক্ষার্থী</div><div class="kpi-val" id="kpiTotalStudents">০ জন</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">বেতন গ্রহণ ও রসিদ</h2></div>
+        <form id="feeForm" class="form-grid">
+          <div class="form-group"><label>শিক্ষার্থী *</label><select id="feeStudent" required></select></div>
+          <div class="form-group"><label>মাস *</label><input type="text" id="feeMonth" required value="ডিসেম্বর ২০২৬" /></div>
+          <div class="form-group"><label>পরিমাণ (৳) *</label><input type="number" id="feeAmount" required placeholder="600" /></div>
+          <div class="form-group"><label>মাধ্যম</label><select id="feeMethod"><option>নগদ</option><option>বিকাশ</option><option>নগদ (মোবাইল ব্যাংকিং)</option><option>রকেট</option></select></div>
+          <div class="form-group" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">রসিদ সেভ করুন</button></div>
+        </form>
+      </div>
+      <div class="card card-red-accent">
+        <div class="card-header"><h2 class="card-title">ফি আদায়ের ইতিহাস</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>রসিদ</th><th>শিক্ষার্থী</th><th>মাস</th><th>টাকা</th><th>মাধ্যম</th><th>মুছুন</th></tr></thead>
+            <tbody id="feesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. EXAMS -->
+    <section class="section" id="sec-exams">
+      <button type="button" class="back-home-btn" data-goto="dashboard">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        ← হোমে ফিরুন
+      </button>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">পরীক্ষার নম্বর যুক্ত করুন</h2></div>
+        <form id="examForm" class="form-grid">
+          <div class="form-group"><label>শিক্ষার্থী *</label><select id="exStudent" required></select></div>
+          <div class="form-group"><label>পরীক্ষার নাম *</label><input type="text" id="exTitle" required placeholder="মাসিক পরীক্ষা" /></div>
+          <div class="form-group"><label>বিষয় *</label><input type="text" id="exSubject" required placeholder="গণিত" /></div>
+          <div class="form-group"><label>প্রাপ্ত নম্বর *</label><input type="number" id="exObtained" required min="0" /></div>
+          <div class="form-group"><label>পূর্ণমান *</label><input type="number" id="exFull" required value="50" min="1" /></div>
+          <div class="form-group" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">ফলাফল সেভ</button></div>
+        </form>
+      </div>
+      <div class="card card-red-accent">
+        <div class="card-header"><h2 class="card-title">ফলাফল ও মেধাক্রম</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>র‍্যাংক</th><th>শিক্ষার্থী</th><th>পরীক্ষা ও বিষয়</th><th>নম্বর</th><th>গ্রেড</th><th>মুছুন</th></tr></thead>
+            <tbody id="examsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. PROFILE -->
+    <section class="section" id="sec-profile">
+      <button type="button" class="back-home-btn" data-goto="dashboard">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        ← হোমে ফিরুন
+      </button>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">রোল দিয়ে প্রোফাইল দেখুন</h2></div>
+        <form id="profileLookupForm" style="display:flex; gap:8px;">
+          <input type="text" id="profileRollInput" placeholder="রোল নং (যেমন: 101)" required />
+          <button type="submit" class="btn btn-red">দেখুন</button>
+        </form>
+      </div>
+      <div id="profileContainer"></div>
+    </section>
+
+    <!-- 9. SMS -->
+    <section class="section" id="sec-sms">
+      <button type="button" class="back-home-btn" data-goto="dashboard">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        ← হোমে ফিরুন
+      </button>
+      <div class="card card-red-accent">
+        <div class="card-header"><h2 class="card-title">অভিভাবক SMS কেন্দ্র</h2></div>
+        <div class="form-group" style="margin-bottom:10px;"><label>শিক্ষার্থী</label><select id="smsStudentSelect"></select></div>
+        <div class="form-group" style="margin-bottom:12px;"><label>বার্তা</label><textarea id="smsMessageBox" rows="4" placeholder="আস-সালামু আলাইকুম। "></textarea></div>
+        <button type="button" class="btn btn-primary" id="sendSmsBtn">SMS অ্যাপে পাঠান</button>
+      </div>
+    </section>
+
+    <!-- 10. BACKUP & PIN -->
+    <section class="section" id="sec-backup">
+      <button type="button" class="back-home-btn" data-goto="dashboard">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        ← হোমে ফিরুন
+      </button>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">৪ ডিজিটের পিন পরিবর্তন</h2></div>
+        <form id="pinChangeForm" style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="newPinInput" maxlength="4" pattern="[0-9]{4}" required placeholder="নতুন ৪ ডিজিট পিন (যেমন: 4321)" style="flex:1; min-width:180px;" />
+          <button type="submit" class="btn btn-primary">পিন সেভ করুন</button>
+        </form>
+      </div>
+      <div class="card card-red-accent">
+        <div class="card-header"><h2 class="card-title">অফলাইন JSON ব্যাকআপ ও রিস্টোর</h2></div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="exportBackupBtn">ব্যাকআপ ডাউনলোড</button>
+          <label class="btn btn-outline" style="cursor:pointer;">রিস্টোর করুন<input type="file" id="importFileInput" accept=".json" style="display:none;" /></label>
+          <button type="button" class="btn btn-red" id="resetAllBtn">সব ডেটা রিসেট</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fixed Bottom Navigation Bar -->
+  <nav class="bottom-nav">
+    <button type="button" class="bnav-btn active" data-goto="dashboard">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      হোম
+    </button>
+    <button type="button" class="bnav-btn" data-goto="attendance">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      হাজিরা
+    </button>
+    <button type="button" class="bnav-btn" data-goto="fees">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      বেতন
+    </button>
+    <button type="button" class="bnav-btn" data-goto="exams">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>
+      পরীক্ষা
+    </button>
+    <button type="button" class="bnav-btn" data-goto="profile">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      প্রোফাইল
+    </button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "rejauls_learning_point_v7_0";
+    const DAYS_BN = ["শনিবার", "রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার"];
+
+    const HOME_BUTTONS = {
+      routine: {
+        title: "ক্লাস রুটিন (৭ দিন)",
+        sub: "শনি–শুক্র ৭ দিনের সময়সূচি ও বিষয়",
+        icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>'
+      },
+      students: {
+        title: "শিক্ষার্থী ও অটো রোল",
+        sub: "101, 201, 301 প্যাটার্নে ভর্তি",
+        icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
+      },
+      attendance: {
+        title: "হাজিরা ও ছুটি",
+        sub: "দৈনিক হাজিরা ও সাপ্তাহিক ছুটি",
+        icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>'
+      },
+      fees: {
+        title: "বেতন ও বকেয়া",
+        sub: "ফি আদায়, রসিদ ও বকেয়া হিসাব",
+        icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>'
+      },
+      batches: {
+        title: "ব্যাচ ও সময়",
+        sub: "ব্যাচের নাম ও ক্লাস টাইম",
+        icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>'
+      },
+      exams: {
+        title: "পরীক্ষা ও ফলাফল",
+        sub: "নম্বর, গ্রেড ও মেধাক্রম",
+        icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>'
+      },
+      profile: {
+        title: "শিক্ষার্থী প্রোফাইল",
+        sub: "রোল দিয়ে সম্পূর্ণ হিস্টোরি",
+        icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'
+      },
+      sms: {
+        title: "অভিভাবক SMS",
+        sub: "একক ও বকেয়া SMS কেন্দ্র",
+        icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'
+      },
+      backup: {
+        title: "ব্যাকআপ ও পিন",
+        sub: "JSON ব্যাকআপ ও পিন পরিবর্তন",
+        icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'
+      }
+    };
+    const DEFAULT_ORDER = ["routine", "students", "attendance", "fees", "batches", "exams", "profile", "sms", "backup"];
+
+    const TAB_TITLES = {
+      dashboard: "রেজাউল'স লার্নিং পয়েন্ট",
+      routine: "ক্লাস রুটিন (৭ দিন)",
+      students: "শিক্ষার্থী ও অটো রোল",
+      batches: "ব্যাচ ও সময়",
+      attendance: "দৈনিক হাজিরা",
+      fees: "বেতন ও বকেয়া",
+      exams: "পরীক্ষা ও ফলাফল",
+      profile: "শিক্ষার্থী প্রোফাইল",
+      sms: "অভিভাবক SMS",
+      backup: "ব্যাকআপ ও পিন"
+    };
+
+    const defaultState = {
+      password: "1234",
+      homeOrder: DEFAULT_ORDER.slice(),
+      batches: [
+        { name: "পদ্মা", time: "সকাল ৮:০০ - ৯:৩০" },
+        { name: "মেঘনা", time: "সকাল ১০:০০ - ১১:৩০" },
+        { name: "শাপলা", time: "বিকাল ৩:০০ - ৪:৩০" }
+      ],
+      students: [
+        { id: "s1", roll: "101", name: "রাকিবুল ইসলাম", batch: "পদ্মা", className: "১০ম শ্রেণি", phone: "01711000001", fee: 600 },
+        { id: "s2", roll: "201", name: "নুসরাত জাহান", batch: "মেঘনা", className: "৯ম শ্রেণি", phone: "01711000002", fee: 550 }
+      ],
+      attendance: {},
+      fees: [],
+      exams: [],
+      routine: [
+        { id: "r1", day: "শনিবার", batch: "পদ্মা", time: "সকাল ৮:০০ - ৯:৩০", subject: "গণিত" },
+        { id: "r2", day: "রবিবার", batch: "মেঘনা", time: "সকাল ১০:০০ - ১১:৩০", subject: "ইংরেজি" }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(defaultState));
+        const p = JSON.parse(raw);
+        const validOrder = Array.isArray(p.homeOrder) && p.homeOrder.length === DEFAULT_ORDER.length
+          ? p.homeOrder.filter(k => HOME_BUTTONS[k])
+          : DEFAULT_ORDER.slice();
+        return {
+          password: p.password ? String(p.password) : "1234",
+          homeOrder: validOrder.length === DEFAULT_ORDER.length ? validOrder : DEFAULT_ORDER.slice(),
+          batches: Array.isArray(p.batches) && p.batches.length ? p.batches : defaultState.batches,
+          students: Array.isArray(p.students) ? p.students : [],
+          attendance: p.attendance && typeof p.attendance === "object" ? p.attendance : {},
+          fees: Array.isArray(p.fees) ? p.fees : [],
+          exams: Array.isArray(p.exams) ? p.exams : [],
+          routine: Array.isArray(p.routine) ? p.routine : []
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+    }
+
+    let state = loadState();
+    let isReorderMode = false;
+    let pinBuffer = "";
+    let activeRoutineDay = "সব দিন";
+    let tempAtt = {};
+    let toastTimer = null;
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function todayISO() {
+      const d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+
+    function openSms(phone, msg) {
+      const clean = String(phone || "").replace(/[^0-9+,]/g, "");
+      if (!clean) return showToast("মোবাইল নম্বর পাওয়া যায়নি");
+      const sep = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? "&" : "?";
+      window.location.href = "sms:" + clean + sep + "body=" + encodeURIComponent("আস-সালামু আলাইকুম। " + msg);
+    }
+
+    /* Render Home Buttons with Custom Reorder & Alternating Red/Green */
+    function renderHomeGrid() {
+      const grid = document.getElementById("homeGrid");
+      grid.classList.toggle("reorder-active", isReorderMode);
+      grid.innerHTML = "";
+      state.homeOrder.forEach((key, idx) => {
+        const meta = HOME_BUTTONS[key];
+        if (!meta) return;
+        const wrap = document.createElement("div");
+        wrap.className = "home-card-wrap";
+
+        const themeClass = idx % 2 === 0 ? "theme-green" : "theme-red";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "home-card-btn " + themeClass;
+        btn.innerHTML = `<div class="card-ico-box">${meta.icon}</div><span class="home-card-title">${meta.title}</span><span class="home-card-sub">${meta.sub}</span>`;
+        btn.addEventListener("click", () => { if (!isReorderMode) switchTab(key); });
+
+        const controls = document.createElement("div");
+        controls.className = "move-controls";
+
+        const prevBtn = document.createElement("button");
+        prevBtn.type = "button";
+        prevBtn.className = "move-btn";
+        prevBtn.textContent = "←";
+        prevBtn.disabled = idx === 0;
+        prevBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (idx === 0) return;
+          const arr = state.homeOrder.slice();
+          [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+          state.homeOrder = arr;
+          saveState();
+        });
+
+        const nextBtn = document.createElement("button");
+        nextBtn.type = "button";
+        nextBtn.className = "move-btn";
+        nextBtn.textContent = "→";
+        nextBtn.disabled = idx === state.homeOrder.length - 1;
+        nextBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (idx >= state.homeOrder.length - 1) return;
+          const arr = state.homeOrder.slice();
+          [arr[idx], arr[idx + 1]] = [arr[idx + 1], arr[idx]];
+          state.homeOrder = arr;
+          saveState();
+        });
+
+        controls.appendChild(prevBtn);
+        controls.appendChild(nextBtn);
+        wrap.appendChild(btn);
+        wrap.appendChild(controls);
+        grid.appendChild(wrap);
+      });
+    }
+
+    document.getElementById("toggleReorderBtn").addEventListener("click", () => {
+      isReorderMode = !isReorderMode;
+      document.getElementById("toggleReorderBtn").textContent = isReorderMode ? "সেভ করুন" : "বাটন সাজান (←/→)";
+      document.getElementById("resetOrderBtn").style.display = isReorderMode ? "inline-flex" : "none";
+      document.getElementById("reorderStatusText").textContent = isReorderMode
+        ? "← বা → চেপে বাটন আগে-পরে নিন"
+        : "বাটনগুলো নিজের মতো আগে-পরে সাজাতে পারেন";
+      renderHomeGrid();
+    });
+
+    document.getElementById("resetOrderBtn").addEventListener("click", () => {
+      state.homeOrder = DEFAULT_ORDER.slice();
+      saveState();
+      showToast("বাটনের ক্রম ডিফল্ট করা হয়েছে");
+    });
+
+    /* PIN Pad Logic */
+    function updatePinDots() {
+      document.querySelectorAll("#pinDots .pin-dot").forEach((dot, i) => dot.classList.toggle("filled", i < pinBuffer.length));
+    }
+
+    function verifyPin() {
+      if (pinBuffer === String(state.password || "1234")) {
+        document.getElementById("lockScreen").classList.add("unlocked");
+        document.getElementById("lockErrorMsg").textContent = "";
+        pinBuffer = "";
+        updatePinDots();
+        showToast("স্বাগতম! লক খুলেছে");
+      } else {
+        const dotsWrap = document.getElementById("pinDots");
+        dotsWrap.classList.add("error", "shake");
+        document.getElementById("lockErrorMsg").textContent = "ভুল পিন! আবার চেষ্টা করুন";
+        setTimeout(() => { dotsWrap.classList.remove("error", "shake"); pinBuffer = ""; updatePinDots(); }, 480);
+      }
+    }
+
+    function pushPinDigit(d) {
+      if (pinBuffer.length >= 4) return;
+      pinBuffer += d;
+      updatePinDots();
+      if (pinBuffer.length === 4) setTimeout(verifyPin, 120);
+    }
+
+    document.getElementById("pinKeypad").addEventListener("click", (e) => {
+      const btn = e.target.closest(".pin-key");
+      if (!btn) return;
+      const digit = btn.getAttribute("data-digit");
+      const action = btn.getAttribute("data-action");
+      if (digit !== null) pushPinDigit(digit);
+      else if (action === "clear") { pinBuffer = ""; updatePinDots(); }
+      else if (action === "back") { pinBuffer = pinBuffer.slice(0, -1); updatePinDots(); }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (document.getElementById("lockScreen").classList.contains("unlocked")) return;
+      if (/^[0-9]$/.test(e.key)) pushPinDigit(e.key);
+      else if (e.key === "Backspace") { pinBuffer = pinBuffer.slice(0, -1); updatePinDots(); }
+      else if (e.key === "Escape") { pinBuffer = ""; updatePinDots(); }
+    });
+
+    document.getElementById("lockNowBtn").addEventListener("click", () => {
+      pinBuffer = ""; updatePinDots();
+      document.getElementById("lockErrorMsg").textContent = "";
+      document.getElementById("lockScreen").classList.remove("unlocked");
+    });
+
+    /* Navigation */
+    function switchTab(tab) {
+      if (!TAB_TITLES[tab]) tab = "dashboard";
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      document.getElementById("sec-" + tab).classList.add("active");
+      document.getElementById("pageTitle").textContent = TAB_TITLES[tab];
+      document.querySelectorAll(".bnav-btn").forEach(b => b.classList.toggle("active", b.getAttribute("data-goto") === tab));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.querySelectorAll("[data-goto]").forEach(el => {
+      el.addEventListener("click", () => switchTab(el.getAttribute("data-goto")));
+    });
+
+    /* Renderers */
+    function fillBatchSelects() {
+      ["stBatch", "attBatch", "rtBatch"].forEach(id => {
+        const sel = document.getElementById(id);
+        const prev = sel.value;
+        sel.innerHTML = "";
+        state.batches.forEach(b => {
+          const opt = document.createElement("option");
+          opt.value = b.name; opt.textContent = b.name + " (" + b.time + ")";
+          sel.appendChild(opt);
+        });
+        if (state.batches.some(b => b.name === prev)) sel.value = prev;
+      });
+    }
+
+    function fillStudentSelects() {
+      ["feeStudent", "exStudent", "smsStudentSelect"].forEach(id => {
+        const sel = document.getElementById(id);
+        const prev = sel.value;
+        sel.innerHTML = "";
+        state.students.forEach(s => {
+          const opt = document.createElement("option");
+          opt.value = s.id; opt.textContent = s.roll + " — " + s.name + " (" + s.batch + ")";
+          sel.appendChild(opt);
+        });
+        if (state.students.some(s => s.id === prev)) sel.value = prev;
+      });
+    }
+
+    function renderRoutine() {
+      const tabs = document.getElementById("routineDayTabs");
+      tabs.innerHTML = "";
+      ["সব দিন"].concat(DAYS_BN).forEach(day => {
+        const btn = document.createElement("button");
+        btn.type = "button"; btn.className = "day-tab" + (activeRoutineDay === day ? " active" : "");
+        btn.textContent = day;
+        btn.addEventListener("click", () => { activeRoutineDay = day; renderRoutine(); });
+        tabs.appendChild(btn);
+      });
+      const tbody = document.getElementById("routineTableBody");
+      tbody.innerHTML = "";
+      const list = state.routine.filter(r => activeRoutineDay === "সব দিন" || r.day === activeRoutineDay);
+      if (!list.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);">এই বারে কোনো ক্লাস রুটিন নেই</td></tr>'; return; }
+      list.forEach(r => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td><span class="badge badge-green">${r.day}</span></td><td><strong>${r.time}</strong></td><td>${r.batch}</td><td>${r.subject}</td>`;
+        const td = document.createElement("td");
+        const del = document.createElement("button");
+        del.className = "btn btn-danger btn-sm"; del.textContent = "মুছুন";
+        del.onclick = () => { state.routine = state.routine.filter(x => x.id !== r.id); saveState(); };
+        td.appendChild(del); tr.appendChild(td); tbody.appendChild(tr);
+      });
+    }
+
+    function renderStudents() {
+      const q = (document.getElementById("searchStudent").value || "").toLowerCase();
+      const tbody = document.getElementById("studentsTableBody");
+      tbody.innerHTML = "";
+      state.students.filter(s => !q || s.name.toLowerCase().includes(q) || String(s.roll).includes(q)).forEach(s => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td><strong>${s.roll}</strong></td><td>${s.name}</td><td><span class="badge badge-green">${s.batch}</span></td><td>${s.phone}</td><td>৳${s.fee}</td>`;
+        const td = document.createElement("td");
+        const del = document.createElement("button");
+        del.className = "btn btn-danger btn-sm"; del.textContent = "মুছুন";
+        del.onclick = () => { state.students = state.students.filter(x => x.id !== s.id); saveState(); };
+        td.appendChild(del); tr.appendChild(td); tbody.appendChild(tr);
+      });
+    }
+
+    function renderBatches() {
+      const tbody = document.getElementById("batchesTableBody");
+      tbody.innerHTML = "";
+      state.batches.forEach((b, i) => {
+        const count = state.students.filter(s => s.batch === b.name).length;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${i + 1}</td><td><strong>${b.name}</strong></td><td>${b.time}</td><td>${count} জন</td>`;
+        const td = document.createElement("td");
+        const del = document.createElement("button");
+        del.className = "btn btn-danger btn-sm"; del.textContent = "মুছুন";
+        del.onclick = () => {
+          if (state.batches.length <= 1) return showToast("অন্তত একটি ব্যাচ রাখুন");
+          state.batches = state.batches.filter(x => x.name !== b.name);
+          saveState();
+        };
+        td.appendChild(del); tr.appendChild(td); tbody.appendChild(tr);
+      });
+    }
+
+    function renderAttendance() {
+      const dateInput = document.getElementById("attDate");
+      if (!dateInput.value) dateInput.value = todayISO();
+      const key = dateInput.value + "_" + document.getElementById("attBatch").value;
+      const saved = state.attendance[key] || {};
+      const batch = document.getElementById("attBatch").value;
+      const list = state.students.filter(s => s.batch === batch);
+      tempAtt = {};
+      const tbody = document.getElementById("attendanceTableBody");
+      tbody.innerHTML = "";
+      if (saved._holiday) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;"><span class="badge badge-warn">আজ সাপ্তাহিক ছুটি</span></td></tr>'; return; }
+      list.forEach(s => {
+        tempAtt[s.id] = saved[s.id] || "Present";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td><strong>${s.roll}</strong></td><td>${s.name}</td>`;
+        const tdSt = document.createElement("td");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const paint = () => {
+          const p = tempAtt[s.id] === "Present";
+          btn.className = "btn btn-sm " + (p ? "btn-primary" : "btn-red");
+          btn.textContent = p ? "উপস্থিত" : "অনুপস্থিত";
+        };
+        paint();
+        btn.onclick = () => { tempAtt[s.id] = tempAtt[s.id] === "Present" ? "Absent" : "Present"; paint(); };
+        tdSt.appendChild(btn);
+
+        const tdSms = document.createElement("td");
+        const sms = document.createElement("button");
+        sms.type = "button"; sms.className = "btn btn-outline btn-sm"; sms.textContent = "SMS";
+        sms.onclick = () => openSms(s.phone, `${s.name} (রোল: ${s.roll}) আজ (${dateInput.value}) ${tempAtt[s.id] === "Present" ? "উপস্থিত" : "অনুপস্থিত"} রয়েছে।`);
+        tdSms.appendChild(sms);
+        tr.appendChild(tdSt); tr.appendChild(tdSms); tbody.appendChild(tr);
+      });
+    }
+
+    function renderFees() {
+      const total = state.fees.reduce((sum, f) => sum + Number(f.amount || 0), 0);
+      document.getElementById("kpiTotalPaid").textContent = "৳" + total.toLocaleString("bn-BD");
+      document.getElementById("kpiTotalStudents").textContent = state.students.length + " জন";
+      const tbody = document.getElementById("feesTableBody");
+      tbody.innerHTML = "";
+      state.fees.forEach(f => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td><strong>${f.id}</strong></td><td>${f.studentName} (${f.roll})</td><td>${f.month}</td><td>৳${f.amount}</td><td>${f.method}</td>`;
+        const td = document.createElement("td");
+        const del = document.createElement("button");
+        del.className = "btn btn-danger btn-sm"; del.textContent = "মুছুন";
+        del.onclick = () => { state.fees = state.fees.filter(x => x.id !== f.id); saveState(); };
+        td.appendChild(del); tr.appendChild(td); tbody.appendChild(tr);
+      });
+    }
+
+    function renderExams() {
+      const tbody = document.getElementById("examsTableBody");
+      tbody.innerHTML = "";
+      state.exams.slice().sort((a, b) => b.pct - a.pct).forEach((ex, i) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>#${i + 1}</td><td>${ex.studentName} (${ex.roll})</td><td>${ex.title} — ${ex.subject}</td><td>${ex.obtained}/${ex.full}</td><td><span class="badge badge-green">${ex.grade}</span></td>`;
+        const td = document.createElement("td");
+        const del = document.createElement("button");
+        del.className = "btn btn-danger btn-sm"; del.textContent = "মুছুন";
+        del.onclick = () => { state.exams = state.exams.filter(x => x.id !== ex.id); saveState(); };
+        td.appendChild(del); tr.appendChild(td); tbody.appendChild(tr);
+      });
+    }
+
+    function showProfile(roll) {
+      const st = state.students.find(s => String(s.roll).trim() === String(roll).trim());
+      const box = document.getElementById("profileContainer");
+      if (!st) { box.innerHTML = '<div class="card card-red-accent" style="text-align:center;color:var(--bd-red-dark);">এই রোলের কোনো শিক্ষার্থী পাওয়া যায়নি</div>'; return; }
+      const paid = state.fees.filter(f => f.studentId === st.id).reduce((a, b) => a + Number(b.amount || 0), 0);
+      box.innerHTML = `
+        <div class="card">
+          <h3 style="color:var(--bd-green-dark);">${st.name} (রোল: ${st.roll})</h3>
+          <p style="color:var(--muted); margin:6px 0;">ব্যাচ: ${st.batch} • শ্রেণি: ${st.className} • মোবাইল: ${st.phone}</p>
+          <span class="badge badge-green">মোট জমা: ৳${paid}</span>
+          <span class="badge badge-red">মাসিক ফি: ৳${st.fee}</span>
+        </div>`;
+    }
+
+    function renderAll() {
+      renderHomeGrid();
+      fillBatchSelects();
+      fillStudentSelects();
+      renderRoutine();
+      renderStudents();
+      renderBatches();
+      renderAttendance();
+      renderFees();
+      renderExams();
+      document.getElementById("homeSummarySub").textContent =
+        state.students.length + " জন শিক্ষার্থী • " + state.batches.length + "টি ব্যাচ • " + state.routine.length + "টি রুটিন ক্লাস";
+    }
+
+    /* Form Listeners */
+    document.getElementById("homeRollJumpForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const r = document.getElementById("homeRollJumpInput").value;
+      document.getElementById("profileRollInput").value = r;
+      switchTab("profile"); showProfile(r);
+    });
+    document.getElementById("profileLookupForm").addEventListener("submit", e => {
+      e.preventDefault(); showProfile(document.getElementById("profileRollInput").value);
+    });
+    document.getElementById("routineForm").addEventListener("submit", e => {
+      e.preventDefault();
+      state.routine.push({
+        id: "rt_" + Date.now(),
+        day: document.getElementById("rtDay").value,
+        batch: document.getElementById("rtBatch").value,
+        time: document.getElementById("rtTime").value.trim(),
+        subject: document.getElementById("rtSubject").value.trim()
+      });
+      e.target.reset(); saveState(); showToast("ক্লাস রুটিন যুক্ত হয়েছে");
+    });
+    document.getElementById("studentForm").addEventListener("submit", e => {
+      e.preventDefault();
+      state.students.push({
+        id: "st_" + Date.now(),
+        roll: document.getElementById("stRoll").value.trim(),
+        name: document.getElementById("stName").value.trim(),
+        batch: document.getElementById("stBatch").value,
+        className: document.getElementById("stClass").value.trim(),
+        phone: document.getElementById("stPhone").value.trim(),
+        fee: Number(document.getElementById("stFee").value || 0)
+      });
+      e.target.reset(); saveState(); showToast("শিক্ষার্থী যুক্ত হয়েছে");
+    });
+    document.getElementById("searchStudent").addEventListener("input", renderStudents);
+    document.getElementById("batchForm").addEventListener("submit", e => {
+      e.preventDefault();
+      state.batches.push({
+        name: document.getElementById("batchNameInput").value.trim(),
+        time: document.getElementById("batchTimeInput").value.trim()
+      });
+      e.target.reset(); saveState(); showToast("ব্যাচ যুক্ত হয়েছে");
+    });
+    document.getElementById("attDate").addEventListener("change", renderAttendance);
+    document.getElementById("attBatch").addEventListener("change", renderAttendance);
+    document.getElementById("markHolidayBtn").addEventListener("click", () => {
+      const key = document.getElementById("attDate").value + "_" + document.getElementById("attBatch").value;
+      state.attendance[key] = { _holiday: true }; saveState(); showToast("সাপ্তাহিক ছুটি দেওয়া হয়েছে");
+    });
+    document.getElementById("saveAttendanceBtn").addEventListener("click", () => {
+      const key = document.getElementById("attDate").value + "_" + document.getElementById("attBatch").value;
+      state.attendance[key] = Object.assign({}, tempAtt); saveState(); showToast("হাজিরা সেভ হয়েছে");
+    });
+    document.getElementById("feeForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const st = state.students.find(s => s.id === document.getElementById("feeStudent").value);
+      if (!st) return;
+      state.fees.unshift({
+        id: "RCP-" + String(Date.now()).slice(-4),
+        studentId: st.id, studentName: st.name, roll: st.roll,
+        month: document.getElementById("feeMonth").value.trim(),
+        amount: Number(document.getElementById("feeAmount").value || 0),
+        method: document.getElementById("feeMethod").value
+      });
+      saveState(); showToast("বেতন রসিদ সেভ হয়েছে");
+    });
+    document.getElementById("examForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const st = state.students.find(s => s.id === document.getElementById("exStudent").value);
+      if (!st) return;
+      const obt = Number(document.getElementById("exObtained").value || 0);
+      const full = Number(document.getElementById("exFull").value || 1);
+      const pct = Math.round((obt / full) * 100);
+      const grade = pct >= 80 ? "A+" : pct >= 70 ? "A" : pct >= 60 ? "A-" : pct >= 50 ? "B" : pct >= 40 ? "C" : pct >= 33 ? "D" : "F";
+      state.exams.push({
+        id: "ex_" + Date.now(), studentId: st.id, studentName: st.name, roll: st.roll,
+        title: document.getElementById("exTitle").value.trim(),
+        subject: document.getElementById("exSubject").value.trim(),
+        obtained: obt, full: full, pct, grade
+      });
+      e.target.reset(); saveState(); showToast("ফলাফল সেভ হয়েছে");
+    });
+    document.getElementById("sendSmsBtn").addEventListener("click", () => {
+      const st = state.students.find(s => s.id === document.getElementById("smsStudentSelect").value);
+      if (!st) return;
+      openSms(st.phone, document.getElementById("smsMessageBox").value.trim());
+    });
+    document.getElementById("pinChangeForm").addEventListener("submit", e => {
+      e.preventDefault();
+      state.password = document.getElementById("newPinInput").value.trim();
+      e.target.reset(); saveState(); showToast("নতুন পিন সংরক্ষিত হয়েছে");
+    });
+    document.getElementById("exportBackupBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "rejauls-learning-point-backup-" + todayISO() + ".json";
+      a.click(); URL.revokeObjectURL(url); showToast("ব্যাকআপ ডাউনলোড হয়েছে");
+    });
+    document.getElementById("importFileInput").addEventListener("change", e => {
+      const file = e.target.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          state = Object.assign({}, defaultState, JSON.parse(ev.target.result));
+          saveState(); showToast("ব্যাকআপ রিস্টোর হয়েছে");
+        } catch (err) { showToast("ভুল ব্যাকআপ ফাইল"); }
+      };
+      r.readAsText(file);
+    });
+    document.getElementById("resetAllBtn").addEventListener("click", () => {
+      if (!confirm("সব ডেটা রিসেট করতে চান?")) return;
+      state = JSON.parse(JSON.stringify(defaultState)); saveState(); showToast("সব ডেটা রিসেট হয়েছে");
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
